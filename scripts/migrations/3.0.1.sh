@@ -17,3 +17,9 @@ if [ -f /etc/ssh/sshd_config.d/10-root-password.conf ]; then
     sudo rm -f /etc/ssh/sshd_config.d/10-root-password.conf
     sudo systemctl try-reload-or-restart sshd.service
 fi
+
+# xgps and xgpsspeed (gpsd's GUI frontends, in the menu and the kiosk) exit at once without
+# python-cairo, an optional dependency of gpsd that the 3.0 image does not install
+if pacman -Qq gpsd > /dev/null 2>&1 && ! pacman -Qq python-cairo > /dev/null 2>&1; then
+    sudo pacman -S --needed --noconfirm python-cairo
+fi
