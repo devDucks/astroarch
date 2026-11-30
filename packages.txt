@@ -68,6 +68,8 @@ indi-3rdparty-drivers
 indiserver-ui
 astro_dmx
 gpsd
+# xgps and xgpsspeed (gpsd GUI frontends) import cairo: gpsd only lists it as optional
+python-cairo
 chrony
 
 # AstroArch packages ([astromatto])
