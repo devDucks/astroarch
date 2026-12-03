@@ -4,30 +4,24 @@
 
 set -e
 
-partition=$( mount | grep -E  "on / type [a-z]+" | awk '{print $1}')
+ROOT_PARTITION_DEV=$(readlink -f "$(findmnt -no SOURCE /)")
+case "$ROOT_PARTITION_DEV" in
+    /dev/*) ;;
+    *) exit 2 ;;
+esac
 
-if [ $(echo $partition | grep -c sda) -eq 1 ]; then
-    ROOT_DISK=$(echo $partition | sed 's/[0-9]//g')
-    ROOT_PARTITION=$(echo $partition | grep -Eo [0-9]+)
-    MEDIA=usb
-elif [ $(echo $partition | grep -cE "(mmcblk|nvme)") -eq 1 ]; then
-    ROOT_DISK=$(echo $partition | cut -d "p" -f1)
-    ROOT_PARTITION=$(echo $partition | cut -d "p" -f2)
-    MEDIA=other
-fi
+# Any kind of disk (sda1, vda2, mmcblk0p2, nvme0n1p2): the disk and the number of the
+# partition are read from the kernel, not guessed from the device name
+PARENT=$(lsblk -no PKNAME "$ROOT_PARTITION_DEV" | head -n1)
+ROOT_PARTITION=$(cat "/sys/class/block/$(basename "$ROOT_PARTITION_DEV")/partition" 2>/dev/null || true)
 
-if [ -z $ROOT_DISK ] || [ -z $ROOT_PARTITION ] || [ -z $MEDIA ]; then
+if [ -z "$PARENT" ] || [ -z "$ROOT_PARTITION" ]; then
     exit 2
 fi
+ROOT_DISK=/dev/$PARENT
 
 # Run now growpart on the root disk to grow the partition
-growpart -N $ROOT_DISK $ROOT_PARTITION && growpart $ROOT_DISK $ROOT_PARTITION || exit 0
+growpart -N "$ROOT_DISK" "$ROOT_PARTITION" && growpart "$ROOT_DISK" "$ROOT_PARTITION" || exit 0
 
 # Resize the root partition to full available space
-if [ $MEDIA == "other" ]; then
-    resize2fs ${ROOT_DISK}p${ROOT_PARTITION} || exit 0
-elif [ $MEDIA == "usb" ]; then
-    resize2fs ${ROOT_DISK}${ROOT_PARTITION} || exit 0
-else
-    echo "unknown media $MEDIA, erroring" && exit 3
-fi
+resize2fs "$ROOT_PARTITION_DEV" || exit 0
