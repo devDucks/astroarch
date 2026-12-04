@@ -174,9 +174,10 @@ su astronaut -c "kwriteconfig6 --file krdpserverrc --group General --key Certifi
 su astronaut -c "kwriteconfig6 --file krdpserverrc --group General --key SystemUserEnabled true"
 su astronaut -c "kwriteconfig6 --file krdpserverrc --group General --key Autostart true"
 ln -s /lib/systemd/user/app-org.kde.krdpserver.service /home/astronaut/.config/systemd/user/graphical-session.target.wants/app-org.kde.krdpserver.service
-# The desktop RDP follows the client window (RemoteAccess); the HDMI seat comes back on disconnect
-su astronaut -c "mkdir -p /home/astronaut/.config/systemd/user/app-org.kde.krdpserver.service.d"
-su astronaut -c "ln -sfn /home/astronaut/.astroarch/configs/krdpserver-desktop.conf /home/astronaut/.config/systemd/user/app-org.kde.krdpserver.service.d/desktop.conf"
+# The desktop RDP shares the HDMI screen (krdp's default mode: several clients, lower latency).
+# The Control Center can make it follow the client window instead (scripts/astroarch-rdp-mode.sh,
+# no root needed); astroarch-rdp-return then gives the HDMI seat back on disconnect. It stays
+# enabled in both modes: with the shared screen it finds the seat in use and does nothing
 ln -sfn /home/astronaut/.astroarch/systemd/astroarch-rdp-return.service /etc/systemd/system/astroarch-rdp-return.service
 
 # Enable vnc
