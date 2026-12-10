@@ -120,6 +120,10 @@ rm -f /usr/lib/systemd/system/novnc.service
 sed -i '$a\refclock SHM 0 offset 0.5 delay 0.2 refid NMEA' /etc/chrony.conf
 sed -i '$a\driftfile /var/lib/chrony/drift' /etc/chrony.conf
 
+# gpsd reads the GPS from boot (-n), so the refclock above gets the GPS time even before KStars runs.
+# Without -n gpsd never links the shared memory that chrony reads (https://gitlab.com/gpsd/gpsd/-/issues/430)
+sed -i 's/^GPSD_OPTIONS=""/GPSD_OPTIONS="-n"/' /etc/default/gpsd
+
 # Disable systemd-timesyncd and enable chronyd
 mkdir -p /etc/systemd/system/sysinit.target.wants
 mkdir -p /etc/systemd/system/multi-user.target.wants
